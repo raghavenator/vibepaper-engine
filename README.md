@@ -4,7 +4,10 @@ A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallp
 
 ![An aurora over mountains and a lake, made with the Aurora template](docs/aurora.jpg)
 
-*Made in the app with the Aurora template.*
+| ![Dark blocks in rows, lit in red and purple](docs/wave-blocks.jpg) | ![Soft waves of color from pink to light blue](docs/gradient-waves.jpg) |
+| --- | --- |
+
+*Made in the app with the Aurora, Wave blocks and Gradient waves templates.*
 
 **Status: early work in progress.**
 
