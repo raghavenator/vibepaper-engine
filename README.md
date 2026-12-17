@@ -77,3 +77,7 @@ To build the same zip on your own PC, run `./build/package.ps1 -Version 0.1.0`. 
 | `Services/TrayService.cs` | The tray icon and its menu |
 
 Video playback uses [LibVLCSharp](https://github.com/videolan/libvlcsharp) and LibVLC.
+
+## License
+
+[MIT](LICENSE). The libraries the app uses have their own licenses, listed in [build/licenses](build/licenses/README.txt).

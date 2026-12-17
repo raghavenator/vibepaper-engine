@@ -22,6 +22,7 @@ dotnet publish "$root\src\LiveWallpaper.App\LiveWallpaper.App.csproj" `
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 
 Remove-Item "$folder\Microsoft.Web.WebView2.*.xml" # documentation for programmers
+Copy-Item "$root\LICENSE" "$folder\LICENSE.txt"
 Copy-Item "$PSScriptRoot\licenses" "$folder\licenses" -Recurse
 
 # Catch a broken package here, not on someone else's PC.
