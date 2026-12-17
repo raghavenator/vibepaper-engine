@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -24,6 +25,9 @@ internal sealed class WebRenderer : IWallpaperRenderer
     private readonly string _folder;
     private readonly string _page;
     private readonly string _host;
+    private readonly bool _acceptsProperties;
+    private int _viewWidth;
+    private JsonObject? _unsentProperties;
 
     private readonly Grid _view = new() { Background = Brushes.Black };
     private readonly Image _still = new() { Stretch = Stretch.Fill }; // shown instead of the page while paused
@@ -41,8 +45,12 @@ internal sealed class WebRenderer : IWallpaperRenderer
     public event Action<string>? Failed;
 
     /// <param name="htmlFile">Full path of the page. It can load anything in its own folder and below.</param>
-    public WebRenderer(string htmlFile)
+    /// <param name="acceptsProperties">For wallpapers being designed: lets <see cref="SendProperties"/> reach the page.</param>
+    /// <param name="viewWidth">For the small preview: the width the page should pretend to have, see vibepaper.js.</param>
+    public WebRenderer(string htmlFile, bool acceptsProperties = false, int viewWidth = 0)
     {
+        _acceptsProperties = acceptsProperties;
+        _viewWidth = viewWidth;
         _folder = Path.GetDirectoryName(htmlFile)!;
         _page = Path.GetFileName(htmlFile);
 
@@ -64,7 +72,8 @@ internal sealed class WebRenderer : IWallpaperRenderer
             if (_disposed)
                 return;
             Configure(_web.CoreWebView2);
-            _web.CoreWebView2.Navigate($"https://{_host}/{Uri.EscapeDataString(_page)}");
+            var query = _viewWidth > 0 ? $"?viewWidth={_viewWidth}" : "";
+            _web.CoreWebView2.Navigate($"https://{_host}/{Uri.EscapeDataString(_page)}{query}");
             _ready = true;
             await UpdatePauseAsync();
         }
@@ -87,13 +96,14 @@ internal sealed class WebRenderer : IWallpaperRenderer
         core.IsMuted = true;
 
         // A wallpaper is a picture, not a browser: no menus, dialogs, shortcuts, popups, downloads or prompts.
-        // Pages may be made by strangers, so they also get no way to talk to the app.
+        // Pages may be made by strangers, so the app never listens to messages from them. It only sends some,
+        // to wallpapers that are being designed.
         var settings = core.Settings;
         settings.AreDefaultContextMenusEnabled = false;
         settings.AreDefaultScriptDialogsEnabled = false;
         settings.AreBrowserAcceleratorKeysEnabled = false;
         settings.AreHostObjectsAllowed = false;
-        settings.IsWebMessageEnabled = false;
+        settings.IsWebMessageEnabled = _acceptsProperties;
         settings.IsStatusBarEnabled = false;
         settings.IsZoomControlEnabled = false;
         settings.AreDevToolsEnabled = false;
@@ -111,6 +121,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
         core.NavigationCompleted += (_, e) =>
         {
             _loaded.TrySetResult();
+            SendUnsentProperties();
             if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
                 Failed?.Invoke($"The page could not be loaded ({e.WebErrorStatus}).");
         };
@@ -122,6 +133,31 @@ internal sealed class WebRenderer : IWallpaperRenderer
                 or CoreWebView2ProcessFailedKind.RenderProcessExited)
                 Failed?.Invoke("The web page crashed.");
         };
+    }
+
+    /// <summary>Changes the settings of a generated wallpaper while it runs.</summary>
+    public void SendProperties(JsonObject properties)
+    {
+        _unsentProperties = (JsonObject)properties.DeepClone();
+        SendUnsentProperties();
+    }
+
+    /// <summary>Waits with sending while the page is loading or paused. Only the latest values matter.</summary>
+    private void SendUnsentProperties()
+    {
+        if (_unsentProperties is null || !_loaded.Task.IsCompleted || _changingPause || _isPaused || _disposed)
+            return;
+        _web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["properties"] = _unsentProperties }.ToJsonString());
+        _unsentProperties = null;
+    }
+
+    public void SendViewWidth(int viewWidth)
+    {
+        if (viewWidth == _viewWidth)
+            return;
+        _viewWidth = viewWidth;
+        if (_ready && !_disposed)
+            _web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["viewWidth"] = viewWidth }.ToJsonString());
     }
 
     public void Pause() => RequestPause(true);
@@ -162,6 +198,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
         finally
         {
             _changingPause = false;
+            SendUnsentProperties();
         }
     }
 

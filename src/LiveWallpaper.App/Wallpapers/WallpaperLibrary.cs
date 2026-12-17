@@ -41,9 +41,7 @@ internal sealed class WallpaperLibrary
         if (source.Type == WallpaperType.Video)
             (await VlcEngine.OpenVideoAsync(await VlcEngine.GetAsync(), source.FilePath)).Dispose(); // playable at all?
 
-        // Build the package under a temporary name, so a failed import never shows up half finished.
-        var work = Path.Combine(Folder, $".import-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(work);
+        var work = CreateWorkFolder();
         try
         {
             if (source.Type == WallpaperType.Video)
@@ -70,17 +68,35 @@ internal sealed class WallpaperLibrary
                 Log.Write($"No preview for {source.Name}: {ex.Message}");
             }
 
-            var target = FreeFolderName(source.Name);
-            await MoveAsync(work, target);
-            Log.Write($"Added \"{source.Name}\" to the library.");
-            return WallpaperPackage.Load(target);
+            return await CommitAsync(work, source.Name);
         }
         catch
         {
-            try { Directory.Delete(work, recursive: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* hidden leftovers are harmless */ }
+            DiscardWorkFolder(work);
             throw;
         }
+    }
+
+    /// <summary>
+    /// A place to put a package together. The library ignores it until <see cref="CommitAsync"/>, so something that
+    /// fails halfway never shows up half finished.
+    /// </summary>
+    public string CreateWorkFolder() =>
+        Directory.CreateDirectory(Path.Combine(Folder, $".import-{Guid.NewGuid():N}")).FullName;
+
+    /// <summary>Turns a finished work folder into a saved wallpaper.</summary>
+    public async Task<WallpaperPackage> CommitAsync(string workFolder, string name)
+    {
+        var target = FreeFolderName(name);
+        await MoveAsync(workFolder, target);
+        Log.Write($"Added \"{name}\" to the library.");
+        return WallpaperPackage.Load(target);
+    }
+
+    public static void DiscardWorkFolder(string workFolder)
+    {
+        try { Directory.Delete(workFolder, recursive: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* hidden leftovers are harmless */ }
     }
 
     /// <summary>Moves a saved wallpaper to the Recycle Bin. Clear it from all monitors first.</summary>

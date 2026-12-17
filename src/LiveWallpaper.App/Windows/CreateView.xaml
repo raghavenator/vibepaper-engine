@@ -1,0 +1,63 @@
+<UserControl x:Class="LiveWallpaper.App.Windows.CreateView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190" />
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Templates" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <ListBox x:Name="Templates" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Templates"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="146" Margin="2" ToolTip="{Binding Template.Description}">
+                            <Border Height="82" CornerRadius="6" Background="#2B3345">
+                                <Border CornerRadius="6">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding Preview}" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                </Border>
+                            </Border>
+                            <TextBlock Text="{Binding Template.Name}" Margin="2,6,2,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <DockPanel Grid.Column="1" Margin="16,0">
+            <TextBlock x:Name="TitleText" DockPanel.Dock="Top" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,8" />
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+                <Button x:Name="RandomizeButton" Content="Randomize" Margin="0,0,8,0" />
+                <Button x:Name="ResetButton" Content="Reset to defaults" />
+            </StackPanel>
+            <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto">
+                <ContentControl x:Name="Settings" Focusable="False" Margin="0,0,18,0" />
+            </ScrollViewer>
+        </DockPanel>
+
+        <DockPanel Grid.Column="2">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <ComboBox x:Name="MonitorList" DockPanel.Dock="Right" MinWidth="190" AutomationProperties.Name="Monitor"
+                          DisplayMemberPath="Label" SelectedValuePath="Monitor.Id" />
+                <TextBlock Text="Preview" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button x:Name="DesktopButton" Content="Preview on desktop" Margin="0,0,8,0" />
+                    <Button x:Name="SaveChangesButton" Content="Save changes" Margin="0,0,8,0" />
+                    <Button x:Name="SaveButton" Content="Save as wallpaper..." Style="{DynamicResource AccentButtonStyle}" />
+                </WrapPanel>
+                <TextBlock x:Name="StatusText" Opacity="0.8" TextWrapping="Wrap" HorizontalAlignment="Right" Margin="0,8,0,0" MinHeight="18" />
+            </StackPanel>
+            <!-- The preview gets the shape of the chosen monitor, as large as fits in here. -->
+            <Grid x:Name="PreviewSpace" ClipToBounds="True">
+                <Border x:Name="PreviewFrame" Background="Black" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -8,6 +8,7 @@ A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallp
 
 - Looping `.mp4` and `.webm` wallpapers, silent and cropped to fill each monitor
 - Web wallpapers: any local HTML page, or a folder with an `index.html`
+- Create tab: make your own animated wallpaper from a template, with a live preview. The first template is Particles.
 - A different wallpaper on each monitor, including portrait monitors
 - Library of saved wallpapers with previews, and a map of your monitors to apply them to
 - Pause, resume and clear, from the window or the tray icon
@@ -17,7 +18,7 @@ A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallp
 
 ## Planned
 
-- Built-in generator for animated wallpapers
+- More templates: bouncing logo, starfield, gradient waves, matrix rain and bubbles
 
 ## Run it
 
@@ -31,6 +32,16 @@ Add a video, web page or folder, select it, and apply it to a monitor. The `samp
 
 Closing the window keeps the wallpapers running. To quit, right-click the tray icon and choose Exit.
 
+## Add a template
+
+Drop a folder into `src/LiveWallpaper.App/Templates`. No C# needed:
+
+- `index.html` draws the wallpaper. It can use `vibepaper.js`, which handles the settings, screen scaling and the FPS limit.
+- `template.json` lists the settings. The app builds the controls from it. Types: `number`, `color`, `boolean`, `choice`, `text` and `image`.
+- `preview.jpg` is the picture in the list (optional).
+
+`Templates/Particles` is a complete example.
+
 ## Where to look
 
 | File | What it does |
@@ -41,6 +52,9 @@ Closing the window keeps the wallpapers running. To quit, right-click the tray i
 | `Wallpapers/WebRenderer.cs` | Shows a local web page on one monitor using WebView2 |
 | `Wallpapers/WallpaperLibrary.cs` | Saved wallpapers, one folder each with a `wallpaper.json` |
 | `Wallpapers/WallpaperManager.cs` | Keeps track of one wallpaper per monitor, and follows monitor changes |
+| `Generator/WallpaperTemplate.cs` | Reads a `template.json`, and checks and randomizes its values |
+| `Generator/PropertyEditorBuilder.cs` | Builds the settings panel of a template |
+| `Generator/WallpaperExporter.cs` | Turns a design into a saved wallpaper |
 | `Services/SettingsService.cs` | Saves which monitor shows what, in `%AppData%\VibepaperEngine\settings.json` |
 | `Services/FullscreenWatcher.cs` | Finds monitors covered by a fullscreen app |
 | `Services/TrayService.cs` | The tray icon and its menu |

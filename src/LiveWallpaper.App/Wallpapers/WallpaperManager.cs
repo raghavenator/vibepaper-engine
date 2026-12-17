@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Windows;
 using LiveWallpaper.App.Desktop;
 using LiveWallpaper.App.Services;
@@ -11,8 +12,10 @@ namespace LiveWallpaper.App.Wallpapers;
 /// </summary>
 internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors, SettingsService settings)
 {
-    private sealed class Active(WallpaperPackage wallpaper, WallpaperWindow window, IWallpaperRenderer renderer)
+    private sealed class Active(WallpaperPackage wallpaper, WallpaperWindow window, IWallpaperRenderer renderer, bool isPreview)
     {
+        /// <summary>A design from the Create tab, shown for a while and not remembered.</summary>
+        public bool IsPreview => isPreview;
         public WallpaperPackage Wallpaper => wallpaper;
         public WallpaperWindow Window => window;
         public IWallpaperRenderer Renderer => renderer;
@@ -38,18 +41,20 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
 
     /// <summary>Shows a wallpaper on one monitor, replacing whatever was there.</summary>
     /// <exception cref="InvalidOperationException">With a message fit to show the user.</exception>
-    public async Task ApplyAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper)
+    public Task ApplyAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper) => ShowAsync(monitor, wallpaper, isPreview: false);
+
+    private async Task ShowAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper, bool isPreview)
     {
-        var renderer = await CreateRendererAsync(monitor, wallpaper);
+        var renderer = await CreateRendererAsync(monitor, wallpaper, isPreview);
         var window = new WallpaperWindow(host, monitor) { Content = renderer.View };
 
         if (!host.EnsureReady() || !window.ShowOnDesktop())
         {
-            await TearDownAsync(new Active(wallpaper, window, renderer));
+            await TearDownAsync(new Active(wallpaper, window, renderer, isPreview));
             throw new InvalidOperationException("The window could not be placed behind the desktop icons.");
         }
 
-        var current = new Active(wallpaper, window, renderer);
+        var current = new Active(wallpaper, window, renderer, isPreview);
         renderer.Failed += reason => Application.Current.Dispatcher.BeginInvoke(
             async () => await OnFailedAsync(monitor, current, reason));
 
@@ -57,8 +62,9 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
         _active[monitor.Id] = current;
         renderer.Start();
         UpdatePauses();
-        settings.SetWallpaper(monitor.Id, PathOf(wallpaper));
-        Log.Write($"Applied {wallpaper.Name} to {monitor.DeviceName}.");
+        if (!isPreview)
+            settings.SetWallpaper(monitor.Id, PathOf(wallpaper));
+        Log.Write($"{(isPreview ? "Previewing" : "Applied")} {wallpaper.Name} {(isPreview ? "on" : "to")} {monitor.DeviceName}.");
         Changed?.Invoke();
 
         // The new window opens in front of the old one, so the old one can go away unseen.
@@ -104,6 +110,45 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
 
     private static string PathOf(WallpaperPackage wallpaper) => wallpaper.Folder ?? wallpaper.FilePath;
 
+    /// <summary>Loads a saved wallpaper again wherever it is shown, after it was changed.</summary>
+    public async Task ReloadAsync(WallpaperPackage wallpaper)
+    {
+        foreach (var active in _active.Values.Where(a => !a.IsPreview && PathOf(a.Wallpaper) == PathOf(wallpaper)).ToList())
+            await ApplyAsync(active.Window.Monitor, wallpaper);
+    }
+
+    // ---- Previews from the Create tab ----------------------------------------------------------
+
+    /// <summary>The monitor that shows a preview now, or null.</summary>
+    public string? PreviewMonitorId => _active.FirstOrDefault(a => a.Value.IsPreview).Key;
+
+    /// <summary>Shows a design on a monitor without remembering it.</summary>
+    public async Task StartPreviewAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper)
+    {
+        await EndPreviewAsync();
+        if (IsPaused)
+            SetPaused(false); // it is meant to be looked at
+        await ShowAsync(monitor, wallpaper, isPreview: true);
+    }
+
+    /// <summary>Passes changed settings on to the preview, if there is one.</summary>
+    public void UpdatePreview(JsonObject properties)
+    {
+        foreach (var active in _active.Values.Where(a => a.IsPreview))
+            (active.Renderer as WebRenderer)?.SendProperties(properties);
+    }
+
+    /// <summary>Brings back what the monitor showed before the preview.</summary>
+    public async Task EndPreviewAsync()
+    {
+        if (PreviewMonitorId is not { } id)
+            return;
+        if (settings.GetWallpaper(id) is { } path)
+            await RestoreAsync(_active[id].Window.Monitor, path);
+        if (PreviewMonitorId == id) // there was nothing before, or it could not be restored
+            await CloseAsync(id);
+    }
+
     // ---- Keeping up with the monitors ----------------------------------------------------------
 
     /// <summary>
@@ -138,7 +183,7 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
                 bool sameShape = before.Bounds.Width == monitor.Bounds.Width && before.Bounds.Height == monitor.Bounds.Height
                                  && before.Dpi == monitor.Dpi;
                 if (!sameShape || !active.Window.MoveTo(monitor))
-                    await RestoreAsync(monitor, PathOf(active.Wallpaper)); // start over: cropping depends on the shape
+                    await RestoreAsync(monitor, PathOf(active.Wallpaper), active.IsPreview); // start over: cropping depends on the shape
             }
         }
         finally
@@ -147,11 +192,11 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
         }
     }
 
-    private async Task RestoreAsync(MonitorDescriptor monitor, string path)
+    private async Task RestoreAsync(MonitorDescriptor monitor, string path, bool isPreview = false)
     {
         try
         {
-            await ApplyAsync(monitor, WallpaperPackage.Load(path));
+            await ShowAsync(monitor, WallpaperPackage.Load(path), isPreview);
         }
         catch (Exception ex)
         {
@@ -213,11 +258,11 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
 
     // ---- Windows and renderers -----------------------------------------------------------------
 
-    private static async Task<IWallpaperRenderer> CreateRendererAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper) =>
+    private static async Task<IWallpaperRenderer> CreateRendererAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper, bool isPreview) =>
         wallpaper.Type switch
         {
             WallpaperType.Video => await VideoRenderer.CreateAsync(wallpaper.FilePath, monitor.Bounds.Width, monitor.Bounds.Height),
-            WallpaperType.Web => new WebRenderer(wallpaper.FilePath),
+            WallpaperType.Web => new WebRenderer(wallpaper.FilePath, acceptsProperties: isPreview),
             var other => throw new InvalidOperationException($"Unknown wallpaper type: {other}"),
         };
 

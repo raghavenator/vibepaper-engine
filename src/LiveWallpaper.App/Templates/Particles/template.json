@@ -1,0 +1,26 @@
+{
+  "name": "Particles",
+  "description": "Drifting dots, joined by lines when they come close.",
+  "properties": [
+    { "id": "count", "label": "Number of particles", "type": "number", "default": 240, "min": 10, "max": 1000, "step": 10, "random": [120, 450] },
+    { "id": "minSize", "label": "Smallest size", "type": "number", "default": 2, "min": 0.5, "max": 20, "step": 0.5, "random": [1, 5] },
+    { "id": "maxSize", "label": "Largest size", "type": "number", "default": 7, "min": 0.5, "max": 40, "step": 0.5, "random": [5, 16] },
+    { "id": "speed", "label": "Speed", "type": "number", "default": 3, "min": 0, "max": 20, "step": 0.5, "random": [1, 8] },
+    { "id": "color1", "label": "Color 1", "type": "color", "default": "#5ad1e6" },
+    { "id": "color2", "label": "Color 2", "type": "color", "default": "#7c8cff" },
+    { "id": "color3", "label": "Color 3", "type": "color", "default": "#ff9d7e" },
+    { "id": "background", "label": "Background", "type": "color", "default": "#0b1020", "random": "dark" },
+    { "id": "links", "label": "Connect with lines", "type": "boolean", "default": true },
+    { "id": "linkDistance", "label": "Line reach", "type": "number", "default": 220, "min": 40, "max": 400, "step": 10, "random": [140, 280] },
+    {
+      "id": "mouse", "label": "Reaction to the mouse", "type": "choice", "default": "push", "random": false,
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "push", "label": "Push away" },
+        { "value": "pull", "label": "Pull closer" }
+      ],
+      "hint": "Only works in the preview for now. Wallpapers behind the icons don't receive the mouse yet."
+    },
+    { "id": "fpsLimit", "label": "FPS limit", "type": "number", "default": 30, "min": 10, "max": 165, "step": 5, "random": false, "hint": "Lower uses less power." }
+  ]
+}

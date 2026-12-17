@@ -1,5 +1,6 @@
 using System.Windows;
 using LiveWallpaper.App.Desktop;
+using LiveWallpaper.App.Generator;
 using LiveWallpaper.App.Wallpapers;
 
 namespace LiveWallpaper.App.Windows;
@@ -11,5 +12,14 @@ internal partial class MainWindow : Window
     {
         InitializeComponent();
         Library.Initialize(manager, monitors, library);
+        Create.Initialize(manager, monitors, new TemplateService(), new WallpaperExporter(library));
+
+        Create.Saved += wallpaper => Library.ShowWallpapers(select: wallpaper);
+        Library.EditRequested += async wallpaper =>
+        {
+            var opening = Create.EditAsync(wallpaper); // before switching, or the tab would open its first template
+            Tabs.SelectedItem = CreateTab;
+            await opening;
+        };
     }
 }

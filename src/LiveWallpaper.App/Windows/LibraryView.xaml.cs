@@ -3,8 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using LiveWallpaper.App.Desktop;
+using LiveWallpaper.App.Generator;
 using LiveWallpaper.App.Services;
 using LiveWallpaper.App.Wallpapers;
 using Microsoft.Win32;
@@ -14,7 +14,8 @@ namespace LiveWallpaper.App.Windows;
 internal sealed record LibraryItem(WallpaperPackage Wallpaper, ImageSource? Preview)
 {
     public string Name => Wallpaper.Name;
-    public string Kind => Wallpaper.Type == WallpaperType.Video ? "Video" : "Web page";
+    public bool CanEdit { get; } = WallpaperExporter.CanEdit(Wallpaper);
+    public string Kind => Wallpaper.Type == WallpaperType.Video ? "Video" : CanEdit ? "Made in Create" : "Web page";
     public override string ToString() => $"{Name}, {Kind}"; // what screen readers announce
 }
 
@@ -25,6 +26,9 @@ internal partial class LibraryView : UserControl
     private MonitorService _monitorService = null!;
     private WallpaperLibrary _library = null!;
     private bool _busy;
+
+    /// <summary>The user wants to change a wallpaper made in the Create tab.</summary>
+    public event Action<WallpaperPackage>? EditRequested;
 
     public LibraryView() => InitializeComponent();
 
@@ -47,6 +51,7 @@ internal partial class LibraryView : UserControl
 
         ApplyButton.Click += async (_, _) => await ApplyAsync(all: false);
         ApplyAllButton.Click += async (_, _) => await ApplyAsync(all: true);
+        EditButton.Click += (_, _) => EditRequested?.Invoke(SelectedItem!.Wallpaper);
         RemoveButton.Click += async (_, _) => await RemoveAsync();
         AddVideoButton.Click += async (_, _) => await AddFileAsync("Add a video", "Videos (*.mp4;*.webm)|*.mp4;*.webm");
         AddPageButton.Click += async (_, _) => await AddFileAsync("Add a web page", "Web pages (*.html;*.htm)|*.html;*.htm");
@@ -67,13 +72,12 @@ internal partial class LibraryView : UserControl
 
     private LibraryItem? SelectedItem => (LibraryItem?)Wallpapers.SelectedItem;
 
-    /// <summary>Monitors numbered from left to right, the same way everywhere in the app.</summary>
-    private List<MonitorTile> GetTiles() => _monitorService.GetMonitors()
-        .OrderBy(m => m.Bounds.Left).ThenBy(m => m.Bounds.Top)
+    private List<MonitorTile> GetTiles() => _monitorService.GetInOrder()
         .Select((monitor, index) =>
         {
             var current = _manager.GetCurrent(monitor.Id);
-            return new MonitorTile(monitor, index + 1, current?.Name, LoadPreview(current));
+            var name = _manager.PreviewMonitorId == monitor.Id ? $"{current?.Name} (preview)" : current?.Name;
+            return new MonitorTile(monitor, index + 1, name, PreviewImage.Load(current?.PreviewPath));
         }).ToList();
 
     private void ShowMonitors()
@@ -82,9 +86,9 @@ internal partial class LibraryView : UserControl
         UpdateButtons();
     }
 
-    private void ShowWallpapers(WallpaperPackage? select)
+    public void ShowWallpapers(WallpaperPackage? select)
     {
-        var items = _library.GetAll().Select(w => new LibraryItem(w, LoadPreview(w))).ToList();
+        var items = _library.GetAll().Select(w => new LibraryItem(w, PreviewImage.Load(w.PreviewPath))).ToList();
         Wallpapers.ItemsSource = items;
         Wallpapers.SelectedItem = items.FirstOrDefault(i => i.Wallpaper.Folder == select?.Folder);
         EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -98,6 +102,7 @@ internal partial class LibraryView : UserControl
         ApplyButton.Content = $"Apply to monitor {number}";
         ApplyButton.IsEnabled = hasWallpaper && number > 0;
         ApplyAllButton.IsEnabled = RemoveButton.IsEnabled = hasWallpaper;
+        EditButton.IsEnabled = hasWallpaper && SelectedItem!.CanEdit;
         AddVideoButton.IsEnabled = AddPageButton.IsEnabled = AddFolderButton.IsEnabled = !_busy;
 
         ClearButton.Content = $"Clear monitor {number}";
@@ -180,25 +185,4 @@ internal partial class LibraryView : UserControl
 
     private void ShowError(string message) =>
         MessageBox.Show(Window.GetWindow(this)!, message, "Vibepaper Engine", MessageBoxButton.OK, MessageBoxImage.Warning);
-
-    private static ImageSource? LoadPreview(WallpaperPackage? wallpaper)
-    {
-        if (wallpaper?.PreviewPath is null)
-            return null;
-        try
-        {
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad; // read it now, so the file isn't kept open
-            image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-            image.UriSource = new Uri(wallpaper.PreviewPath);
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        catch (Exception ex) when (ex is IOException or NotSupportedException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
 }

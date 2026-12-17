@@ -18,6 +18,10 @@ internal sealed class MonitorService
 {
     private IReadOnlyList<MonitorDescriptor> _last = [];
 
+    /// <summary>The monitors from left to right. This is the order in which the app numbers them.</summary>
+    public IReadOnlyList<MonitorDescriptor> GetInOrder() =>
+        [.. GetMonitors().OrderBy(m => m.Bounds.Left).ThenBy(m => m.Bounds.Top)];
+
     /// <summary>Monitors were added, removed or moved, or their resolution or scaling changed.</summary>
     public event Action? Changed;
 

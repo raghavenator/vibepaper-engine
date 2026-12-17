@@ -85,6 +85,7 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="RemoveButton" Content="Remove" Margin="0,0,8,0" />
+                <Button x:Name="EditButton" Content="Edit" Margin="0,0,8,0" ToolTip="Only for wallpapers made in the Create tab" ToolTipService.ShowOnDisabled="True" />
                 <Button x:Name="ApplyAllButton" Content="Apply to all" Margin="0,0,8,0" />
                 <Button x:Name="ApplyButton" Content="Apply" IsDefault="True" Style="{DynamicResource AccentButtonStyle}" />
             </StackPanel>
@@ -100,7 +101,7 @@
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
             </ListBox>
-            <TextBlock x:Name="EmptyText" Text="No wallpapers yet. Add a video or a web page to get started."
+            <TextBlock x:Name="EmptyText" Text="No wallpapers yet. Add a video or a web page, or make one in the Create tab."
                        HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7" IsHitTestVisible="False" />
         </Grid>
     </DockPanel>
