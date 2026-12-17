@@ -1,0 +1,20 @@
+{
+  "name": "Bouncing logo",
+  "description": "A text or picture that bounces off the edges, like an old DVD player.",
+  "properties": [
+    {"id": "text", "label": "Text", "type": "text", "default": "VIBE"},
+    {"id": "image", "label": "Picture", "type": "image", "default": "", "hint": "Shown instead of the text. If it has a see-through background it takes on the colors below, unless color changing is off."},
+    {"id": "size", "label": "Width", "type": "number", "default": 420, "min": 80, "max": 1600, "step": 10, "random": [240, 700]},
+    {"id": "count", "label": "How many", "type": "number", "default": 1, "min": 1, "max": 20, "step": 1, "random": [1, 5]},
+    {"id": "speed", "label": "Speed", "type": "number", "default": 5, "min": 0.5, "max": 30, "step": 0.5, "random": [3, 10]},
+    {"id": "changeColor", "label": "Change color on every bounce", "type": "boolean", "default": true, "random": false},
+    {"id": "color1", "label": "Color 1", "type": "color", "default": "#ff5d73"},
+    {"id": "color2", "label": "Color 2", "type": "color", "default": "#ffc857"},
+    {"id": "color3", "label": "Color 3", "type": "color", "default": "#3ddc97"},
+    {"id": "color4", "label": "Color 4", "type": "color", "default": "#4dabff"},
+    {"id": "color5", "label": "Color 5", "type": "color", "default": "#b983ff"},
+    {"id": "background", "label": "Background", "type": "color", "default": "#08080c", "random": "dark"},
+    {"id": "cornerEffect", "label": "Celebrate corner hits", "type": "boolean", "default": true, "random": false},
+    {"id": "fpsLimit", "label": "FPS limit", "type": "number", "default": 30, "min": 10, "max": 165, "step": 5, "random": false, "hint": "Lower uses less power."}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Gradient waves",
+  "description": "Soft layers of color that roll past each other.",
+  "properties": [
+    {"id": "colorCount", "label": "Number of colors", "type": "number", "default": 4, "min": 2, "max": 4, "step": 1},
+    {"id": "color1", "label": "Color 1", "type": "color", "default": "#1b1f5e"},
+    {"id": "color2", "label": "Color 2", "type": "color", "default": "#3f6ee8"},
+    {"id": "color3", "label": "Color 3", "type": "color", "default": "#2fc4b2"},
+    {"id": "color4", "label": "Color 4", "type": "color", "default": "#ff9a76"},
+    {"id": "waves", "label": "Number of waves", "type": "number", "default": 6, "min": 1, "max": 12, "step": 1, "random": [3, 9]},
+    {"id": "waveHeight", "label": "Wave height", "type": "number", "default": 5, "min": 1, "max": 15, "step": 0.5, "random": [3, 9]},
+    {"id": "speed", "label": "Speed", "type": "number", "default": 3, "min": 0, "max": 20, "step": 0.5, "random": [1, 7]},
+    {"id": "angle", "label": "Angle", "type": "number", "default": -12, "min": -180, "max": 180, "step": 1, "random": [-45, 45]},
+    {"id": "fpsLimit", "label": "FPS limit", "type": "number", "default": 30, "min": 10, "max": 165, "step": 5, "random": false, "hint": "Lower uses less power."}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Bubbles",
+  "description": "Soft, out-of-focus lights drifting upwards.",
+  "properties": [
+    {"id": "count", "label": "Number of bubbles", "type": "number", "default": 45, "min": 1, "max": 200, "step": 1, "random": [20, 80]},
+    {"id": "minSize", "label": "Smallest size", "type": "number", "default": 50, "min": 10, "max": 600, "step": 10, "random": [30, 120]},
+    {"id": "maxSize", "label": "Largest size", "type": "number", "default": 260, "min": 10, "max": 1000, "step": 10, "random": [160, 480]},
+    {"id": "speed", "label": "Speed", "type": "number", "default": 3, "min": 0, "max": 20, "step": 0.5, "random": [1, 6]},
+    {"id": "color1", "label": "Color 1", "type": "color", "default": "#ff8fa3"},
+    {"id": "color2", "label": "Color 2", "type": "color", "default": "#ffd166"},
+    {"id": "color3", "label": "Color 3", "type": "color", "default": "#7bdff2"},
+    {"id": "color4", "label": "Color 4", "type": "color", "default": "#b388ff"},
+    {"id": "background", "label": "Background", "type": "color", "default": "#120b24", "random": "dark"},
+    {"id": "blur", "label": "Blur", "type": "number", "default": 35, "min": 0, "max": 100, "step": 5, "random": [10, 90]},
+    {"id": "opacity", "label": "Opacity", "type": "number", "default": 45, "min": 5, "max": 100, "step": 5, "random": [30, 65]},
+    {"id": "glow", "label": "Glow where they overlap", "type": "boolean", "default": true, "random": false},
+    {"id": "fpsLimit", "label": "FPS limit", "type": "number", "default": 30, "min": 10, "max": 165, "step": 5, "random": false, "hint": "Lower uses less power."}
+  ]
+}

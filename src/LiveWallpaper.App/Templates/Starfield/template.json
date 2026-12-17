@@ -1,0 +1,13 @@
+{
+  "name": "Starfield",
+  "description": "Flying through space.",
+  "properties": [
+    {"id": "count", "label": "Number of stars", "type": "number", "default": 1200, "min": 50, "max": 4000, "step": 50, "random": [400, 2000]},
+    {"id": "speed", "label": "Speed", "type": "number", "default": 3, "min": 0, "max": 20, "step": 0.5, "random": [1, 9]},
+    {"id": "size", "label": "Star size", "type": "number", "default": 4.5, "min": 0.5, "max": 12, "step": 0.5, "random": [3, 8]},
+    {"id": "trails", "label": "Trail length", "type": "number", "default": 2, "min": 0, "max": 10, "step": 0.5, "random": [0, 8], "hint": "0 draws plain dots."},
+    {"id": "starColor", "label": "Star color", "type": "color", "default": "#dfe9ff"},
+    {"id": "background", "label": "Background", "type": "color", "default": "#03040b", "random": "dark"},
+    {"id": "fpsLimit", "label": "FPS limit", "type": "number", "default": 30, "min": 10, "max": 165, "step": 5, "random": false, "hint": "Lower uses less power."}
+  ]
+}

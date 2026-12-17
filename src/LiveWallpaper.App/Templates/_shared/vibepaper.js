@@ -7,7 +7,8 @@
 //   });
 //
 // All three are optional, and are called in this order at the start. Also here: vibepaper.mouse ({x, y}, or null
-// when there is no mouse over the page), vibepaper.width and vibepaper.height, vibepaper.props.
+// when there is no mouse over the page), vibepaper.width and vibepaper.height, vibepaper.props, and vibepaper.scale
+// (how many real pixels one of those pixels is).
 //
 // A setting with the id "fpsLimit" limits how often draw is called.
 window.vibepaper = (() => {
@@ -15,7 +16,7 @@ window.vibepaper = (() => {
 
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { alpha: false });
-  const api = { canvas, ctx, props: {}, mouse: null, width: 1, height: 1, start };
+  const api = { canvas, ctx, props: {}, mouse: null, width: 1, height: 1, scale: 1, start };
   let handlers = {};
   let last = 0, time = 0;
   let started = false;
@@ -80,6 +81,7 @@ window.vibepaper = (() => {
     canvas.height = Math.max(1, Math.round(innerHeight * devicePixelRatio));
     api.width = viewWidth || innerWidth;
     api.height = api.width * innerHeight / innerWidth;
+    api.scale = canvas.width / api.width;
     handlers.resize?.(api.width, api.height);
   }
 
@@ -95,8 +97,7 @@ window.vibepaper = (() => {
 
     const dt = Math.min(passed / 1000, 0.1); // no big jump after a pause
     time += dt;
-    const scale = canvas.width / api.width;
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.setTransform(api.scale, 0, 0, api.scale, 0, 0);
     handlers.draw?.(ctx, dt, time);
 
     // Sleep through most of the wait instead of being woken for every screen refresh.
