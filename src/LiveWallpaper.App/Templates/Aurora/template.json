@@ -1,0 +1,33 @@
+{
+  "name": "Aurora",
+  "description": "Northern lights over a landscape.",
+  "properties": [
+    {"id": "color1", "label": "Lower color", "type": "color", "default": "#3dffa2"},
+    {"id": "color2", "label": "Middle color", "type": "color", "default": "#22c3b5"},
+    {"id": "color3", "label": "Upper color", "type": "color", "default": "#8a4dff"},
+    {"id": "ribbons", "label": "Number of ribbons", "type": "number", "default": 3, "min": 1, "max": 6, "step": 1, "random": [2, 5]},
+    {"id": "brightness", "label": "Brightness", "type": "number", "default": 5, "min": 1, "max": 10, "step": 0.5, "random": [4, 7]},
+    {"id": "rayHeight", "label": "Height of the light", "type": "number", "default": 5, "min": 1, "max": 10, "step": 0.5, "random": [3, 8]},
+    {"id": "position", "label": "Position in the sky", "type": "number", "default": 4, "min": 0, "max": 10, "step": 0.5, "random": [2, 6], "hint": "0 is close to the horizon, 10 is at the top."},
+    {"id": "folds", "label": "Folds", "type": "number", "default": 5, "min": 0, "max": 10, "step": 0.5, "random": [2, 8], "hint": "From a calm arc to a curtain full of curls."},
+    {"id": "rays", "label": "Streaks", "type": "number", "default": 5, "min": 0, "max": 10, "step": 0.5, "random": [2, 8], "hint": "0 is a soft glow."},
+    {"id": "speed", "label": "Speed", "type": "number", "default": 3, "min": 0, "max": 20, "step": 0.5, "random": [1.5, 6]},
+    {"id": "skyTop", "label": "Sky, top", "type": "color", "default": "#03061a", "random": "dark"},
+    {"id": "skyBottom", "label": "Sky, horizon", "type": "color", "default": "#10304a", "random": "dark"},
+    {"id": "stars", "label": "Number of stars", "type": "number", "default": 700, "min": 0, "max": 3000, "step": 50, "random": [200, 1500]},
+    {
+      "id": "land", "label": "Landscape", "type": "choice", "default": "both",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "mountains", "label": "Mountains" },
+        { "value": "forest", "label": "Forest" },
+        { "value": "both", "label": "Mountains and forest" }
+      ]
+    },
+    {"id": "landColor", "label": "Landscape color", "type": "color", "default": "#04090f", "random": false},
+    {"id": "lake", "label": "Water with a reflection", "type": "boolean", "default": true},
+    {"id": "horizon", "label": "Horizon height", "type": "number", "default": 26, "min": 5, "max": 50, "step": 1, "random": [18, 34], "hint": "In percent of the screen. Only matters with a landscape or water."},
+    {"id": "scene", "label": "Scene number", "type": "number", "default": 1, "min": 1, "max": 200, "step": 1, "hint": "Each number has its own mountains, trees, stars and ribbons."},
+    {"id": "fpsLimit", "label": "FPS limit", "type": "number", "default": 30, "min": 10, "max": 165, "step": 5, "random": false, "hint": "Lower uses less power."}
+  ]
+}

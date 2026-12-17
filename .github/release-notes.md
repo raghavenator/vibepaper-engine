@@ -2,8 +2,8 @@ Vibepaper Engine plays live wallpapers behind your desktop icons on Windows, wit
 
 ## New in this version
 
-- **Start with Windows:** tick the box at the top right of the window, or use the tray menu. The app then starts quietly in the tray when you sign in and brings your wallpapers back.
-- The source code is now under the MIT license.
+- **Aurora template:** make your own northern lights in the Create tab. Choose the colors, folds, streaks, stars, mountains, forest and a lake with a reflection.
+- **Clearer tabs:** Library and Create are now large buttons, so it's easy to see where you are.
 
 **Updating from an older version:** choose **Exit** in the tray menu first, then extract the new version. Your wallpapers and settings are kept.
 
@@ -11,7 +11,7 @@ Vibepaper Engine plays live wallpapers behind your desktop icons on Windows, wit
 
 - **Video wallpapers:** `.mp4` and `.webm`, silent, and looping without a pause
 - **Web wallpapers:** any local HTML page
-- **Create your own:** Particles, Bouncing logo, Starfield, Gradient waves, Matrix rain and Bubbles, with a live preview
+- **Create your own:** Aurora, Particles, Bouncing logo, Starfield, Gradient waves, Matrix rain and Bubbles, with a live preview
 - **Several monitors:** each remembers its wallpaper, also after it was unplugged
 - **Out of the way:** pauses behind fullscreen apps and games, lives in the tray, and can start with Windows
 

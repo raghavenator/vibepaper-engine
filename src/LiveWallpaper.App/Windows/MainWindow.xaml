@@ -4,17 +4,52 @@
         xmlns:local="clr-namespace:LiveWallpaper.App.Windows"
         Title="Vibepaper Engine" Icon="/Assets/app.ico" Width="1180" Height="760" MinWidth="960" MinHeight="520"
         ThemeMode="System" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <!-- The two parts of the app as large buttons. The open one is filled with the accent color. Tag is the icon.
+             The rest of the text style is inside the template: set on the tab itself, the page in it would get it too. -->
+        <Style x:Key="PageTab" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Frame" TextElement.FontSize="16" TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="8" Padding="20,9" Margin="0,0,8,0" MinWidth="130">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter Property="BorderBrush" Value="Transparent" />
+                                <Setter TargetName="Frame" Property="TextElement.Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                <Setter TargetName="Frame" Property="TextElement.FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Grid>
         <TabControl x:Name="Tabs" Margin="12">
-            <TabItem Header="Library">
+            <TabItem Header="Library" Tag="&#xE8F1;" Style="{StaticResource PageTab}">
                 <local:LibraryView x:Name="Library" Margin="12" />
             </TabItem>
-            <TabItem x:Name="CreateTab" Header="Create">
+            <TabItem x:Name="CreateTab" Header="Create" Tag="&#xE790;" Style="{StaticResource PageTab}">
                 <local:CreateView x:Name="Create" Margin="12" />
             </TabItem>
         </TabControl>
         <!-- On the same line as the tab names, at the right. -->
-        <CheckBox x:Name="StartupBox" Content="Start with Windows" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,32,0"
+        <CheckBox x:Name="StartupBox" Content="Start with Windows" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,32,0"
                   ToolTip="Starts quietly next to the clock when you sign in, and brings your wallpapers back" />
     </Grid>
 </Window>
