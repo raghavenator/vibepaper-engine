@@ -1,3 +1,4 @@
+using System.IO;
 using LibVLCSharp.Shared;
 
 namespace LiveWallpaper.App.Wallpapers;
@@ -8,7 +9,8 @@ internal static class VlcEngine
     // The first start scans plugins and can take a moment, so it happens on a background thread.
     private static readonly Lazy<Task<LibVLC>> Shared = new(() => Task.Run(() =>
     {
-        Core.Initialize();
+        // Say where VLC is. It would look next to its own .dll, which the released version packs into the .exe.
+        Core.Initialize(Path.Combine(AppContext.BaseDirectory, "libvlc", "win-x64"));
         return new LibVLC("--no-video-title-show", "--no-osd", "--no-spu", "--no-snapshot-preview");
     }));
 
@@ -27,6 +29,6 @@ internal static class VlcEngine
             return media;
         media.Dispose();
         throw new InvalidOperationException(
-            $"{System.IO.Path.GetFileName(path)} doesn't contain a video that can be played. It may be damaged.");
+            $"{Path.GetFileName(path)} doesn't contain a video that can be played. It may be damaged.");
     }
 }

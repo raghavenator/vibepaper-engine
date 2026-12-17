@@ -13,8 +13,9 @@
     <!-- WPF0001: ThemeMode, the Windows 11 look, is still marked experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <PlatformTarget>x64</PlatformTarget>
-    <!-- Don't copy the 32-bit half of VLC. -->
+    <!-- Only copy the part of VLC for ordinary 64-bit PCs. -->
     <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
   </PropertyGroup>
 
   <ItemGroup>

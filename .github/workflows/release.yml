@@ -1,0 +1,46 @@
+# Pushing a tag like v1.2.3 builds the app and publishes it under Releases.
+# Started by hand (Actions > Release > Run workflow) it only builds, as a test. The zip is then attached to the run.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to create the release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the zip
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
+        run: ./build/package.ps1 -Version $env:TAG.TrimStart('v')
+
+      - name: Attach to this run (test builds only)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-build
+          path: artifacts/*.zip
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $zip = (Get-Item artifacts/*.zip).FullName
+          gh release create $env:TAG $zip --verify-tag --title "Vibepaper Engine $env:TAG" --notes-file .github/release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw 'The release could not be created.' }

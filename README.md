@@ -20,7 +20,13 @@ A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallp
 
 - Wallpapers that react to the mouse or to sound
 
-## Run it
+## Download
+
+Get the latest zip from [Releases](https://github.com/raghavenator/vibepaper-engine/releases), extract all of it, and run `VibepaperEngine.exe`. It needs 64-bit Windows 11 or 10, and nothing else has to be installed on Windows 11.
+
+The app isn't signed, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
+
+## Run it from source
 
 Needs 64-bit Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
@@ -41,6 +47,17 @@ Drop a folder into `src/LiveWallpaper.App/Templates`. No C# needed:
 - `preview.jpg` is the picture in the list (optional).
 
 `Templates/Particles` is a complete example.
+
+## Make a release
+
+Update `.github/release-notes.md`, then push a version tag. GitHub builds the app and publishes it:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+To build the same zip on your own PC, run `./build/package.ps1 -Version 0.1.0`. It ends up in `artifacts`.
 
 ## Where to look
 
