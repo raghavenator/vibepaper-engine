@@ -12,8 +12,8 @@ A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallp
 
 - Looping `.mp4` and `.webm` wallpapers, silent and cropped to fill each monitor
 - Web wallpapers: any local HTML page, or a folder with an `index.html`
-- Create tab: make your own animated wallpaper from a template, with a live preview. Templates: Aurora, Particles, Bouncing logo, Starfield, Gradient waves, Matrix rain and Bubbles.
-- A different wallpaper on each monitor, including portrait monitors
+- Create tab: make your own animated wallpaper from a template, with a live preview. Templates: Aurora, Particles, Bouncing logo, Starfield, Gradient waves, Matrix rain, Bubbles and Wave blocks.
+- A different wallpaper on each monitor, including portrait monitors, or one wallpaper that spans all of them
 - Library of saved wallpapers with previews, and a map of your monitors to apply them to
 - Pause, resume and clear, from the window or the tray icon
 - Remembers what each monitor shows, also when a monitor is unplugged and comes back

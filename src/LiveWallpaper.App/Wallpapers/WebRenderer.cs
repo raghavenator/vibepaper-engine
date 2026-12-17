@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
@@ -28,6 +29,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
     private readonly bool _acceptsProperties;
     private int _viewWidth;
     private JsonObject? _unsentProperties;
+    private string _outlines = ""; // svg, see ShowOutlines
 
     private readonly Grid _view = new() { Background = Brushes.Black };
     private readonly Image _still = new() { Stretch = Stretch.Fill }; // shown instead of the page while paused
@@ -122,6 +124,8 @@ internal sealed class WebRenderer : IWallpaperRenderer
         {
             _loaded.TrySetResult();
             SendUnsentProperties();
+            if (_outlines.Length > 0)
+                _ = SetOutlinesAsync(_outlines);
             if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
                 Failed?.Invoke($"The page could not be loaded ({e.WebErrorStatus}).");
         };
@@ -158,6 +162,45 @@ internal sealed class WebRenderer : IWallpaperRenderer
         _viewWidth = viewWidth;
         if (_ready && !_disposed)
             _web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["viewWidth"] = viewWidth }.ToJsonString());
+    }
+
+    /// <summary>
+    /// Draws the outlines of these monitors over a wallpaper being designed, and dims what lies outside them. Done
+    /// in the page, because WPF can't draw on top of a web view. An empty list removes them.
+    /// </summary>
+    public void ShowOutlines(IReadOnlyList<Rect> screens, int width, int height)
+    {
+        var boxes = string.Concat(screens.Select(r => $"M{(int)r.X} {(int)r.Y}h{(int)r.Width}v{(int)r.Height}h{-(int)r.Width}z"));
+        _outlines = screens.Count == 0 ? "" :
+            $"<svg viewBox='0 0 {width} {height}' preserveAspectRatio='none' style='width:100%;height:100%;display:block'>" +
+            $"<path d='M0 0h{width}v{height}h{-width}z{boxes}' fill='#000' fill-opacity='.6' fill-rule='evenodd'/>" +
+            $"<path d='{boxes}' fill='none' stroke='#fff' stroke-opacity='.8' stroke-width='3' vector-effect='non-scaling-stroke'/></svg>";
+        _ = SetOutlinesAsync(_outlines);
+    }
+
+    private async Task SetOutlinesAsync(string svg)
+    {
+        if (!_acceptsProperties || !_loaded.Task.IsCompleted || _disposed)
+            return;
+        try
+        {
+            await _web.CoreWebView2.ExecuteScriptAsync($$"""
+                (() => {
+                  let box = document.getElementById("vibepaper-outlines");
+                  if (!box) {
+                    box = document.createElement("div");
+                    box.id = "vibepaper-outlines";
+                    box.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none";
+                    document.documentElement.append(box);
+                  }
+                  box.innerHTML = {{JsonSerializer.Serialize(svg)}};
+                })()
+                """);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            Log.Write($"The monitor outlines could not be shown: {ex.Message}"); // closed in the meantime, most likely
+        }
     }
 
     public void Pause() => RequestPause(true);
@@ -219,8 +262,13 @@ internal sealed class WebRenderer : IWallpaperRenderer
     public async Task<BitmapSource?> CaptureAsync()
     {
         var png = new MemoryStream();
+        if (_outlines.Length > 0)
+            await SetOutlinesAsync(""); // they are only for the designer
         var capture = _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, png);
-        if (await Task.WhenAny(capture, Task.Delay(2000)) != capture || !capture.IsCompletedSuccessfully)
+        bool captured = await Task.WhenAny(capture, Task.Delay(2000)) == capture && capture.IsCompletedSuccessfully;
+        if (_outlines.Length > 0)
+            await SetOutlinesAsync(_outlines);
+        if (!captured)
             return null;
         png.Position = 0;
         return BitmapFrame.Create(png, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);

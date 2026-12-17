@@ -46,11 +46,12 @@ internal partial class LibraryView : UserControl
         {
             // Only on a tile, not on the empty space or the scroll bar.
             if (e.ChangedButton == MouseButton.Left && e.OriginalSource is FrameworkElement { DataContext: LibraryItem })
-                await ApplyAsync(all: false);
+                await ApplyToSelectedAsync();
         };
 
-        ApplyButton.Click += async (_, _) => await ApplyAsync(all: false);
-        ApplyAllButton.Click += async (_, _) => await ApplyAsync(all: true);
+        ApplyButton.Click += async (_, _) => await ApplyToSelectedAsync();
+        ApplyAllButton.Click += async (_, _) => await ApplyAsync(w => _manager.ApplyAsync(_monitorService.GetInOrder(), w));
+        SpanButton.Click += async (_, _) => await ApplyAsync(_manager.SpanAsync);
         EditButton.Click += (_, _) => EditRequested?.Invoke(SelectedItem!.Wallpaper);
         RemoveButton.Click += async (_, _) => await RemoveAsync();
         AddVideoButton.Click += async (_, _) => await AddFileAsync("Add a video", "Videos (*.mp4;*.webm)|*.mp4;*.webm");
@@ -72,13 +73,25 @@ internal partial class LibraryView : UserControl
 
     private LibraryItem? SelectedItem => (LibraryItem?)Wallpapers.SelectedItem;
 
-    private List<MonitorTile> GetTiles() => _monitorService.GetInOrder()
-        .Select((monitor, index) =>
+    private List<MonitorTile> GetTiles()
+    {
+        var inOrder = _monitorService.GetInOrder();
+        var spanning = _manager.Spanning;
+        var spanPicture = PreviewImage.Load(spanning?.PreviewPath);
+        return inOrder.Select((monitor, index) =>
         {
-            var current = _manager.GetCurrent(monitor.Id);
-            var name = _manager.PreviewMonitorId == monitor.Id ? $"{current?.Name} (preview)" : current?.Name;
-            return new MonitorTile(monitor, index + 1, name, PreviewImage.Load(current?.PreviewPath));
+            // Something on a single monitor while another spans them all is a preview in front of it, unless the
+            // spanning one is the preview.
+            bool shows = _manager.GetCurrent(monitor.Id) is not null && _manager.PreviewMonitorId != MonitorDescriptor.AllScreensId;
+            var id = spanning is null || shows ? monitor.Id : MonitorDescriptor.AllScreensId;
+            var current = _manager.GetCurrent(id);
+            var name = _manager.PreviewMonitorId == id ? $"{current?.Name} (preview)" : current?.Name;
+            var picture = id == monitor.Id
+                ? PreviewImage.Load(current?.PreviewPath)
+                : PreviewImage.Part(spanPicture, MonitorDescriptor.Across(inOrder).Bounds, monitor.Bounds);
+            return new MonitorTile(monitor, index + 1, name, picture);
         }).ToList();
+    }
 
     private void ShowMonitors()
     {
@@ -101,7 +114,8 @@ internal partial class LibraryView : UserControl
         int number = Monitors.Selected?.Number ?? 0;
         ApplyButton.Content = $"Apply to monitor {number}";
         ApplyButton.IsEnabled = hasWallpaper && number > 0;
-        ApplyAllButton.IsEnabled = RemoveButton.IsEnabled = hasWallpaper;
+        SpanButton.Visibility = _monitorService.GetMonitors().Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        ApplyAllButton.IsEnabled = SpanButton.IsEnabled = RemoveButton.IsEnabled = hasWallpaper;
         EditButton.IsEnabled = hasWallpaper && SelectedItem!.CanEdit;
         AddVideoButton.IsEnabled = AddPageButton.IsEnabled = AddFolderButton.IsEnabled = !_busy;
 
@@ -113,16 +127,18 @@ internal partial class LibraryView : UserControl
         PauseButton.Content = _manager.IsPaused ? "Resume all" : "Pause all";
     }
 
-    private Task ApplyAsync(bool all)
+    private Task ApplyToSelectedAsync() =>
+        Monitors.Selected is { } selected ? ApplyAsync(w => _manager.ApplyAsync([selected.Monitor], w)) : Task.CompletedTask;
+
+    private Task ApplyAsync(Func<WallpaperPackage, Task> apply)
     {
-        if (SelectedItem is not { } item || Monitors.Selected is not { } selected)
+        if (SelectedItem is not { } item)
             return Task.CompletedTask;
         return RunAsync($"Applying {item.Name}...", async () =>
         {
             if (_manager.IsPaused)
                 _manager.SetPaused(false); // a wallpaper picked by hand should be seen moving
-            foreach (var monitor in all ? GetTiles().Select(t => t.Monitor).ToList() : [selected.Monitor])
-                await _manager.ApplyAsync(monitor, item.Wallpaper);
+            await apply(item.Wallpaper);
         });
     }
 

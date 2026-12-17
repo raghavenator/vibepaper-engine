@@ -96,6 +96,8 @@ internal partial class CreateView : UserControl
             return;
         await RunAsync("", async () =>
         {
+            if (_manager.Spanning?.Folder == wallpaper.Folder)
+                MonitorList.SelectedValue = MonitorDescriptor.AllScreensId; // in the shape it is used in
             await OpenAsync(_exporter.CreateFrom(wallpaper));
             Templates.SelectedItem = null;
         });
@@ -197,6 +199,7 @@ internal partial class CreateView : UserControl
         }
         _preview = new WebRenderer(Path.Combine(_draft!.Folder, "index.html"), acceptsProperties: true, viewWidth: SelectedMonitor?.Bounds.Width ?? 1920);
         _preview.Failed += reason => Dispatcher.BeginInvoke(() => StatusText.Text = reason);
+        ShowOutlines();
         PreviewFrame.Child = _preview.View;
         _preview.Start();
     }
@@ -204,8 +207,14 @@ internal partial class CreateView : UserControl
     private void ShowMonitors()
     {
         var selected = SelectedMonitor?.Id;
-        MonitorList.ItemsSource = _monitors.GetInOrder()
+        var choices = _monitors.GetInOrder()
             .Select((m, i) => new MonitorChoice(m, $"Monitor {i + 1} ({m.Bounds.Width} x {m.Bounds.Height})")).ToList();
+        if (choices.Count > 1)
+        {
+            var all = MonitorDescriptor.Across(choices.Select(c => c.Monitor).ToList());
+            choices.Add(new MonitorChoice(all, $"All screens ({all.Bounds.Width} x {all.Bounds.Height})"));
+        }
+        MonitorList.ItemsSource = choices;
         MonitorList.SelectedValue = selected;
         if (MonitorList.SelectedItem is null)
             MonitorList.SelectedIndex = 0;
@@ -219,8 +228,15 @@ internal partial class CreateView : UserControl
         PreviewFrame.Width = monitor.Bounds.Width * scale;
         PreviewFrame.Height = monitor.Bounds.Height * scale;
         _preview?.SendViewWidth(monitor.Bounds.Width);
+        ShowOutlines();
         UpdateButtons();
     }
+
+    /// <summary>Marks where the monitors are in a picture that spans them all, because parts of it fall in between.</summary>
+    private void ShowOutlines() => _preview?.ShowOutlines(SelectedMonitor is { IsAllScreens: true } all
+        ? _monitors.GetMonitors().Select(m => new Rect(
+            m.Bounds.Left - all.Bounds.Left, m.Bounds.Top - all.Bounds.Top, m.Bounds.Width, m.Bounds.Height)).ToList()
+        : [], SelectedMonitor?.Bounds.Width ?? 0, SelectedMonitor?.Bounds.Height ?? 0);
 
     private Task ToggleDesktopPreviewAsync() => RunAsync("", async () =>
     {

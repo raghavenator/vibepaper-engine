@@ -73,8 +73,7 @@ public partial class App : Application
         // "--apply <path>" shows a wallpaper on every monitor straight away, which is handy for scripted checks.
         if (e.Args is ["--apply", var path])
         {
-            foreach (var monitor in _monitors.GetMonitors())
-                await _manager.ApplyAsync(monitor, WallpaperPackage.Load(path));
+            await _manager.ApplyAsync(_monitors.GetMonitors(), WallpaperPackage.Load(path));
         }
         else
         {

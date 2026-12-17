@@ -8,6 +8,7 @@ namespace LiveWallpaper.App.Wallpapers;
 
 /// <summary>
 /// Owns at most one wallpaper window per monitor, and remembers in the settings what each monitor shows.
+/// A wallpaper that spans all screens is one window too, on the "monitor" from MonitorDescriptor.Across.
 /// Use from the UI thread only.
 /// </summary>
 internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors, SettingsService settings)
@@ -36,12 +37,54 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
     public bool IsPaused { get; private set; }
     public bool IsShowingAnything => _active.Count > 0;
 
-    public WallpaperPackage? GetCurrent(string monitorId) =>
-        _active.TryGetValue(monitorId, out var active) ? active.Wallpaper : null;
+    /// <summary>The wallpaper that spans all screens, or null.</summary>
+    public WallpaperPackage? Spanning => _active.GetValueOrDefault(AllScreens)?.Wallpaper;
 
-    /// <summary>Shows a wallpaper on one monitor, replacing whatever was there.</summary>
+    public WallpaperPackage? GetCurrent(string monitorId) => _active.GetValueOrDefault(monitorId)?.Wallpaper;
+
+    private const string AllScreens = MonitorDescriptor.AllScreensId;
+    private bool ShouldSpan => settings.GetWallpaper(AllScreens) is not null;
+
+    /// <summary>
+    /// Shows a wallpaper on each of these monitors, replacing whatever was there. If one was spanning all screens
+    /// that ends, and the remaining monitors get back what they showed before it.
+    /// </summary>
     /// <exception cref="InvalidOperationException">With a message fit to show the user.</exception>
-    public Task ApplyAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper) => ShowAsync(monitor, wallpaper, isPreview: false);
+    public async Task ApplyAsync(IEnumerable<MonitorDescriptor> targets, WallpaperPackage wallpaper)
+    {
+        bool applied = false;
+        try
+        {
+            foreach (var monitor in targets.ToList())
+            {
+                await ShowAsync(monitor, wallpaper, isPreview: false);
+                applied = true;
+            }
+        }
+        finally
+        {
+            if (applied)
+                await EndSpanAsync();
+        }
+    }
+
+    /// <summary>Shows one wallpaper across all screens. What each of them showed stays in the settings for later.</summary>
+    /// <exception cref="InvalidOperationException">With a message fit to show the user.</exception>
+    public async Task SpanAsync(WallpaperPackage wallpaper)
+    {
+        await ShowAsync(MonitorDescriptor.Across(monitors.GetMonitors()), wallpaper, isPreview: false);
+        foreach (var id in _active.Keys.Where(id => id != AllScreens).ToList())
+            await CloseAsync(id);
+    }
+
+    private async Task EndSpanAsync()
+    {
+        if (!ShouldSpan && Spanning is null)
+            return;
+        settings.SetWallpaper(AllScreens, null);
+        await SyncMonitorsAsync(); // brings back the others, in front of it
+        await CloseAsync(AllScreens);
+    }
 
     private async Task ShowAsync(MonitorDescriptor monitor, WallpaperPackage wallpaper, bool isPreview)
     {
@@ -63,7 +106,11 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
         renderer.Start();
         UpdatePauses();
         if (!isPreview)
+        {
             settings.SetWallpaper(monitor.Id, PathOf(wallpaper));
+            foreach (var preview in _active.Values.Where(a => a.IsPreview && !a.Window.IsClosed))
+                preview.Window.MoveTo(preview.Window.Monitor); // stays in front of the window that was just opened
+        }
         Log.Write($"{(isPreview ? "Previewing" : "Applied")} {wallpaper.Name} {(isPreview ? "on" : "to")} {monitor.DeviceName}.");
         Changed?.Invoke();
 
@@ -76,7 +123,7 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
     public Task ClearAsync(string monitorId)
     {
         settings.SetWallpaper(monitorId, null);
-        return CloseAsync(monitorId);
+        return Spanning is null ? CloseAsync(monitorId) : EndSpanAsync();
     }
 
     public Task ClearAllAsync()
@@ -86,11 +133,14 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
     }
 
     /// <summary>Clears every monitor that shows this saved wallpaper.</summary>
-    public Task ClearAsync(WallpaperPackage wallpaper)
+    public async Task ClearAsync(WallpaperPackage wallpaper)
     {
         var path = PathOf(wallpaper);
+        bool wasSpanning = settings.GetWallpaper(AllScreens) == path;
         settings.ForgetWallpaper(path);
-        return Task.WhenAll(_active.Where(a => PathOf(a.Value.Wallpaper) == path).Select(a => a.Key).ToList().Select(CloseAsync));
+        await Task.WhenAll(_active.Where(a => PathOf(a.Value.Wallpaper) == path).Select(a => a.Key).ToList().Select(CloseAsync));
+        if (wasSpanning)
+            await SyncMonitorsAsync(); // back to what each monitor showed before
     }
 
     /// <summary>Closes all wallpapers but remembers them for next time. For when the app exits.</summary>
@@ -102,6 +152,7 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
             return;
         if (_active.Count == 0)
             IsPaused = false; // nothing left to resume, so the next wallpaper should simply play
+        UpdatePauses();
         Changed?.Invoke();
         await TearDownAsync(wallpaper);
         if (_active.Count == 0)
@@ -114,7 +165,7 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
     public async Task ReloadAsync(WallpaperPackage wallpaper)
     {
         foreach (var active in _active.Values.Where(a => !a.IsPreview && PathOf(a.Wallpaper) == PathOf(wallpaper)).ToList())
-            await ApplyAsync(active.Window.Monitor, wallpaper);
+            await ShowAsync(active.Window.Monitor, wallpaper, isPreview: false);
     }
 
     // ---- Previews from the Create tab ----------------------------------------------------------
@@ -143,7 +194,8 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
     {
         if (PreviewMonitorId is not { } id)
             return;
-        if (settings.GetWallpaper(id) is { } path)
+        // A preview on one monitor, in front of a spanning wallpaper, only has to go away.
+        if (settings.GetWallpaper(id) is { } path && (id == AllScreens || !ShouldSpan))
             await RestoreAsync(_active[id].Window.Monitor, path);
         if (PreviewMonitorId == id) // there was nothing before, or it could not be restored
             await CloseAsync(id);
@@ -162,13 +214,23 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
         try
         {
             var connected = monitors.GetMonitors();
-            foreach (var id in _active.Keys.Where(id => connected.All(m => m.Id != id)).ToList())
+            foreach (var id in _active.Keys.Where(id => id != AllScreens && connected.All(m => m.Id != id)).ToList())
             {
                 Log.Write($"{_active[id].Window.Monitor.DeviceName} is gone, closing its wallpaper.");
                 await CloseAsync(id);
             }
 
-            foreach (var monitor in connected)
+            if (connected.Count == 0)
+                return;
+
+            // While a wallpaper spans all screens it is the only one, apart from a preview on a single monitor.
+            var wanted = ShouldSpan ? connected.Where(m => _active.ContainsKey(m.Id)).ToList() : connected.ToList();
+            if (ShouldSpan)
+                wanted.Insert(0, MonitorDescriptor.Across(connected)); // behind that preview, so before it
+            else if (_active.GetValueOrDefault(AllScreens) is { IsPreview: true })
+                wanted.Add(MonitorDescriptor.Across(connected));
+
+            foreach (var monitor in wanted)
             {
                 if (!_active.TryGetValue(monitor.Id, out var active))
                 {
@@ -252,15 +314,20 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
 
     private void UpdatePauses()
     {
+        // One picture can't pause on half of the screens, so a spanning wallpaper rests when all are covered.
+        bool allCovered = _covered.Count > 0 && monitors.GetMonitors().All(m => _covered.Contains(m.Id));
+        bool behindPreview = _active.GetValueOrDefault(AllScreens) is { IsPreview: true };
+
         foreach (var (id, active) in _active)
         {
-            bool covered = _covered.Contains(id), pause = IsPaused || covered;
+            bool covered = id == AllScreens ? allCovered : _covered.Contains(id) || behindPreview;
+            bool pause = IsPaused || covered;
             if (pause == active.IsPaused)
                 continue;
             active.IsPaused = pause;
             if (pause) active.Renderer.Pause();
             else active.Renderer.Resume();
-            Log.Write($"{active.Window.Monitor.DeviceName} {(pause ? covered ? "paused: fullscreen app" : "paused" : "playing")}.");
+            Log.Write($"{active.Window.Monitor.DeviceName} {(pause ? covered ? "paused: covered" : "paused" : "playing")}.");
         }
     }
 

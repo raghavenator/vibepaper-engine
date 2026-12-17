@@ -6,7 +6,10 @@ namespace LiveWallpaper.App.Services;
 /// <summary>The contents of settings.json.</summary>
 internal sealed class AppSettings
 {
-    /// <summary>Monitor id (see MonitorDescriptor.Id) to the package folder or file it shows.</summary>
+    /// <summary>
+    /// Monitor id (see MonitorDescriptor.Id) to the package folder or file it shows. While there is one for
+    /// MonitorDescriptor.AllScreensId, that one spans all screens, and the others wait until it is gone.
+    /// </summary>
     public Dictionary<string, string> Monitors { get; set; } = [];
 
     /// <summary>Whether the "still running in the tray" message has been shown.</summary>

@@ -86,7 +86,8 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="RemoveButton" Content="Remove" Margin="0,0,8,0" />
                 <Button x:Name="EditButton" Content="Edit" Margin="0,0,8,0" ToolTip="Only for wallpapers made in the Create tab" ToolTipService.ShowOnDisabled="True" />
-                <Button x:Name="ApplyAllButton" Content="Apply to all" Margin="0,0,8,0" />
+                <Button x:Name="ApplyAllButton" Content="Apply to all" Margin="0,0,8,0" ToolTip="The whole wallpaper on every monitor" />
+                <Button x:Name="SpanButton" Content="Span all screens" Margin="0,0,8,0" ToolTip="One large wallpaper across all monitors together" />
                 <Button x:Name="ApplyButton" Content="Apply" IsDefault="True" Style="{DynamicResource AccentButtonStyle}" />
             </StackPanel>
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.8" Margin="0,0,12,0" />

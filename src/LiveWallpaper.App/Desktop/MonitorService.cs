@@ -10,7 +10,23 @@ namespace LiveWallpaper.App.Desktop;
 internal sealed record MonitorDescriptor(
     string Id, string DeviceName, string FriendlyName, NativeMethods.RECT Bounds, uint Dpi, bool IsPrimary)
 {
+    /// <summary>The id of <see cref="Across"/>, also used in the settings. No real monitor has it.</summary>
+    public const string AllScreensId = "all-screens";
+
     public int ScalePercent => (int)Math.Round(Dpi / 96.0 * 100);
+
+    /// <summary>For a wallpaper that spans all screens: they are treated as one large monitor.</summary>
+    public bool IsAllScreens => Id == AllScreensId;
+
+    /// <summary>The smallest rectangle around all these monitors, as if it were a monitor.</summary>
+    public static MonitorDescriptor Across(IReadOnlyList<MonitorDescriptor> monitors) => new(
+        AllScreensId, "all screens", "All screens",
+        new NativeMethods.RECT
+        {
+            Left = monitors.Min(m => m.Bounds.Left), Top = monitors.Min(m => m.Bounds.Top),
+            Right = monitors.Max(m => m.Bounds.Right), Bottom = monitors.Max(m => m.Bounds.Bottom),
+        },
+        (monitors.FirstOrDefault(m => m.IsPrimary) ?? monitors[0]).Dpi, IsPrimary: false);
 }
 
 /// <summary>Knows which monitors are connected, and tells when that changes. Use from the UI thread only.</summary>
