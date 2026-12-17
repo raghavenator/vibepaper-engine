@@ -4,12 +4,17 @@
         xmlns:local="clr-namespace:LiveWallpaper.App.Windows"
         Title="Vibepaper Engine" Icon="/Assets/app.ico" Width="1180" Height="760" MinWidth="960" MinHeight="520"
         ThemeMode="System" WindowStartupLocation="CenterScreen">
-    <TabControl x:Name="Tabs" Margin="12">
-        <TabItem Header="Library">
-            <local:LibraryView x:Name="Library" Margin="12" />
-        </TabItem>
-        <TabItem x:Name="CreateTab" Header="Create">
-            <local:CreateView x:Name="Create" Margin="12" />
-        </TabItem>
-    </TabControl>
+    <Grid>
+        <TabControl x:Name="Tabs" Margin="12">
+            <TabItem Header="Library">
+                <local:LibraryView x:Name="Library" Margin="12" />
+            </TabItem>
+            <TabItem x:Name="CreateTab" Header="Create">
+                <local:CreateView x:Name="Create" Margin="12" />
+            </TabItem>
+        </TabControl>
+        <!-- On the same line as the tab names, at the right. -->
+        <CheckBox x:Name="StartupBox" Content="Start with Windows" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,32,0"
+                  ToolTip="Starts quietly next to the clock when you sign in, and brings your wallpapers back" />
+    </Grid>
 </Window>

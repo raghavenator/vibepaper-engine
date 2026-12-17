@@ -18,10 +18,22 @@ internal sealed class TrayService : IDisposable
         pause.Click += (_, _) => manager.SetPaused(!manager.IsPaused);
         var stop = new MenuItem { Header = "Stop all" };
         stop.Click += async (_, _) => await manager.ClearAllAsync();
+        var startup = new MenuItem { Header = "Start with Windows", IsCheckable = true };
+        startup.Click += (_, _) =>
+        {
+            try
+            {
+                StartupService.Set(startup.IsChecked);
+            }
+            catch (InvalidOperationException ex)
+            {
+                ShowMessage("Start with Windows", ex.Message);
+            }
+        };
         var exitItem = new MenuItem { Header = "Exit" };
         exitItem.Click += (_, _) => exit();
 
-        var menu = new ContextMenu { Items = { openItem, new Separator(), pause, stop, new Separator(), exitItem } };
+        var menu = new ContextMenu { Items = { openItem, new Separator(), pause, stop, new Separator(), startup, exitItem } };
         menu.Opened += (_, _) => Update();
         Update();
 
@@ -36,6 +48,7 @@ internal sealed class TrayService : IDisposable
 
         void Update()
         {
+            startup.IsChecked = StartupService.IsEnabled;
             pause.Header = manager.IsPaused ? "Resume all" : "Pause all";
             pause.IsEnabled = stop.IsEnabled = manager.IsShowingAnything;
         }

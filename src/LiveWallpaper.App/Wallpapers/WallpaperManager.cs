@@ -25,7 +25,7 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
     private readonly Dictionary<string, Active> _active = []; // key: MonitorDescriptor.Id
     private readonly SemaphoreSlim _syncing = new(1);
     private HashSet<string> _covered = []; // monitors with a fullscreen app in front
-    private bool _windowsLost;
+    private bool _desktopMissing;
 
     /// <summary>A wallpaper failed after it was applied. Raised on the UI thread.</summary>
     public event Action<string>? WallpaperFailed;
@@ -172,8 +172,16 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
             {
                 if (!_active.TryGetValue(monitor.Id, out var active))
                 {
-                    if (settings.GetWallpaper(monitor.Id) is { } path)
-                        await RestoreAsync(monitor, path);
+                    if (settings.GetWallpaper(monitor.Id) is not { } path)
+                        continue;
+                    if (!host.IsDesktopAvailable || !host.EnsureReady())
+                    {
+                        // Right after signing in, the app can be faster than the desktop. Try again in a moment.
+                        Log.Write("The desktop isn't ready yet.");
+                        _desktopMissing = true;
+                        break;
+                    }
+                    await RestoreAsync(monitor, path);
                     continue;
                 }
 
@@ -206,19 +214,19 @@ internal sealed class WallpaperManager(DesktopHost host, MonitorService monitors
 
     /// <summary>
     /// Brings wallpapers back after Explorer restarted. That destroys its desktop window, and ours inside it.
-    /// Call regularly.
+    /// Also finishes a start that came too early for the desktop. Call regularly.
     /// </summary>
     public async Task CheckWindowsAsync()
     {
         foreach (var id in _active.Where(a => a.Value.Window.IsClosed).Select(a => a.Key).ToList())
         {
             Log.Write("A wallpaper window was closed from outside. Did Explorer restart?");
-            _windowsLost = true;
+            _desktopMissing = true;
             await CloseAsync(id);
         }
-        if (_windowsLost && host.IsDesktopAvailable && host.EnsureReady())
+        if (_desktopMissing && host.IsDesktopAvailable && host.EnsureReady())
         {
-            _windowsLost = false;
+            _desktopMissing = false;
             await SyncMonitorsAsync();
         }
     }

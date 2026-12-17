@@ -23,10 +23,11 @@ public partial class App : Application
         base.OnStartup(e);
 
         bool exitRequest = e.Args.Contains("--exit"); // "--exit" closes a running copy, like Exit in the tray menu
+        bool inBackground = e.Args.Contains(StartupService.BackgroundArgument);
         _instance = new SingleInstance();
         if (!_instance.IsFirst || exitRequest)
         {
-            if (!_instance.IsFirst)
+            if (!_instance.IsFirst && (exitRequest || !inBackground))
                 _instance.SignalFirst(exitRequest);
             Shutdown();
             return;
@@ -64,7 +65,9 @@ public partial class App : Application
             else
                 _tray.ShowMessage("A wallpaper stopped", message);
         };
-        _main.Show();
+        StartupService.RepairPath();
+        if (!inBackground)
+            _main.Show();
 
         StartWatching();
         // "--apply <path>" shows a wallpaper on every monitor straight away, which is handy for scripted checks.

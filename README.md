@@ -13,6 +13,7 @@ A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallp
 - Library of saved wallpapers with previews, and a map of your monitors to apply them to
 - Pause, resume and clear, from the window or the tray icon
 - Remembers what each monitor shows, also when a monitor is unplugged and comes back
+- Can start with Windows, quietly in the tray
 - Pauses the wallpaper on a monitor while a fullscreen app or game covers it
 - The desktop layout used by Windows 11 24H2 and later. The older layout is implemented but not yet tested.
 
