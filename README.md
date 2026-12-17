@@ -2,6 +2,10 @@
 
 A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallpapers behind the desktop icons, with a separate one on each monitor.
 
+![An aurora over mountains and a lake, made with the Aurora template](docs/aurora.jpg)
+
+*Made in the app with the Aurora template.*
+
 **Status: early work in progress.**
 
 ## Working now
