@@ -27,7 +27,6 @@ internal static class NativeMethods
 
     public const uint WS_VISIBLE = 0x10000000;
     public const uint WS_CLIPCHILDREN = 0x02000000;
-    public const uint WS_CLIPSIBLINGS = 0x04000000;
     public const int WM_PAINT = 0x000F;
     public const int BLACK_BRUSH = 4;
 
@@ -38,7 +37,6 @@ internal static class NativeMethods
     public const uint SWP_NOACTIVATE = 0x0010;
     public const uint SWP_FRAMECHANGED = 0x0020;
     public const uint SWP_SHOWWINDOW = 0x0040;
-    public const uint SWP_ASYNCWINDOWPOS = 0x4000;
 
     public static readonly IntPtr HWND_TOP = IntPtr.Zero;
     public static readonly IntPtr HWND_BOTTOM = new(1);

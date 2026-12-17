@@ -15,17 +15,12 @@ internal sealed class VideoSurface : HwndHost
     protected override HandleRef BuildWindowCore(HandleRef parent)
     {
         var hwnd = NativeMethods.CreateWindowEx(0, "static", null,
-            (uint)NativeMethods.WS_CHILD | NativeMethods.WS_VISIBLE | NativeMethods.WS_CLIPCHILDREN | NativeMethods.WS_CLIPSIBLINGS,
+            (uint)NativeMethods.WS_CHILD | NativeMethods.WS_VISIBLE | NativeMethods.WS_CLIPCHILDREN,
             0, 0, 1, 1, parent.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (hwnd == IntPtr.Zero)
             throw new Win32Exception();
         return new HandleRef(this, hwnd);
     }
-
-    /// <summary>Puts this surface in front of its siblings. Safe from any thread, and never waits for the UI thread.</summary>
-    public static void BringToFront(IntPtr hwnd) =>
-        NativeMethods.SetWindowPos(hwnd, NativeMethods.HWND_TOP, 0, 0, 0, 0,
-            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
 
     /// <summary>Paints black until VLC covers us with the first frame. The control would paint light gray.</summary>
     protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

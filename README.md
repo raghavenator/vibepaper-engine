@@ -33,7 +33,8 @@ Click **Choose video...** and pick a file. There is a 4K test clip in `samples`.
 | File | What it does |
 |---|---|
 | `Desktop/DesktopHost.cs` | Finds the layer behind the desktop icons and places windows in it |
-| `Wallpapers/VideoRenderer.cs` | Loops video without a visible pause, using two alternating players |
+| `Wallpapers/VideoRenderer.cs` | Plays a video on one monitor using VLC |
+| `Wallpapers/LoopingMatroskaInput.cs` | Turns a video into an endless stream, so it loops without a pause |
 | `Wallpapers/WallpaperManager.cs` | Keeps track of one wallpaper per monitor |
 
 Video playback uses [LibVLCSharp](https://github.com/videolan/libvlcsharp) and LibVLC.
