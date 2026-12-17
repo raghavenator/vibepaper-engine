@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json # the same .NET as on a developer PC, newer ones package VLC differently
 
       - name: Build the zip
         env:
