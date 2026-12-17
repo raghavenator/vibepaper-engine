@@ -7,15 +7,16 @@ A live wallpaper app for Windows, built with C#, .NET 10 and WPF. It plays wallp
 ## Working now
 
 - Looping `.mp4` and `.webm` wallpapers, silent and cropped to fill each monitor
-- A different video on each monitor, including portrait monitors
-- Pause, resume and clear
+- Web wallpapers: any local HTML page, or a folder with an `index.html`
+- A different wallpaper on each monitor, including portrait monitors
+- Library of saved wallpapers with previews, and a map of your monitors to apply them to
+- Pause, resume and clear, from the window or the tray icon
+- Remembers what each monitor shows, also when a monitor is unplugged and comes back
+- Pauses the wallpaper on a monitor while a fullscreen app or game covers it
 - The desktop layout used by Windows 11 24H2 and later. The older layout is implemented but not yet tested.
 
 ## Planned
 
-- Web (HTML) wallpapers
-- Library with saved wallpapers and per-monitor assignments
-- Tray icon, saved settings, pausing for fullscreen apps, monitor plug/unplug handling
 - Built-in generator for animated wallpapers
 
 ## Run it
@@ -26,7 +27,9 @@ Needs 64-bit Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download
 dotnet run --project src/LiveWallpaper.App
 ```
 
-Click **Choose video...** and pick a file. There is a 4K test clip in `samples`.
+Add a video, web page or folder, select it, and apply it to a monitor. The `samples` folder has a 4K test clip and a live web wallpaper, `aurora-clock`.
+
+Closing the window keeps the wallpapers running. To quit, right-click the tray icon and choose Exit.
 
 ## Where to look
 
@@ -35,6 +38,11 @@ Click **Choose video...** and pick a file. There is a 4K test clip in `samples`.
 | `Desktop/DesktopHost.cs` | Finds the layer behind the desktop icons and places windows in it |
 | `Wallpapers/VideoRenderer.cs` | Plays a video on one monitor using VLC |
 | `Wallpapers/LoopingMatroskaInput.cs` | Turns a video into an endless stream, so it loops without a pause |
-| `Wallpapers/WallpaperManager.cs` | Keeps track of one wallpaper per monitor |
+| `Wallpapers/WebRenderer.cs` | Shows a local web page on one monitor using WebView2 |
+| `Wallpapers/WallpaperLibrary.cs` | Saved wallpapers, one folder each with a `wallpaper.json` |
+| `Wallpapers/WallpaperManager.cs` | Keeps track of one wallpaper per monitor, and follows monitor changes |
+| `Services/SettingsService.cs` | Saves which monitor shows what, in `%AppData%\VibepaperEngine\settings.json` |
+| `Services/FullscreenWatcher.cs` | Finds monitors covered by a fullscreen app |
+| `Services/TrayService.cs` | The tray icon and its menu |
 
 Video playback uses [LibVLCSharp](https://github.com/videolan/libvlcsharp) and LibVLC.

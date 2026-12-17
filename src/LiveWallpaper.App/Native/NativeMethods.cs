@@ -19,6 +19,8 @@ internal static class NativeMethods
     public const long WS_POPUP = 0x80000000;
     public const long WS_CHILD = 0x40000000;
 
+    /// <summary>Clicks pass through it: typical for overlays.</summary>
+    public const long WS_EX_TRANSPARENT = 0x00000020;
     public const long WS_EX_TOOLWINDOW = 0x00000080;
     public const long WS_EX_LAYERED = 0x00080000;
     public const long WS_EX_NOACTIVATE = 0x08000000;
@@ -40,8 +42,10 @@ internal static class NativeMethods
 
     public static readonly IntPtr HWND_TOP = IntPtr.Zero;
     public static readonly IntPtr HWND_BOTTOM = new(1);
+    public static readonly IntPtr HWND_TOPMOST = new(-1);
 
     public const uint GA_PARENT = 1;
+    public const int DWMWA_CLOAKED = 14;
 
     public const uint RDW_INVALIDATE = 0x0001;
     public const uint RDW_ERASE = 0x0004;
@@ -132,6 +136,17 @@ internal static class NativeMethods
         var sb = new StringBuilder(256);
         return GetClassName(hwnd, sb, sb.Capacity) > 0 ? sb.ToString() : "?";
     }
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+
+    /// <summary>Is the window minimized?</summary>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsIconic(IntPtr hwnd);
+
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
 
     // ---- Creating plain windows ----------------------------------------------------------------
 

@@ -11,18 +11,12 @@ namespace LiveWallpaper.App.Wallpapers;
 /// </summary>
 internal sealed class VideoRenderer : IWallpaperRenderer
 {
-    // One VLC engine serves every monitor. Its first start scans plugins and can take a moment, so it is
-    // created on a background thread.
-    private static readonly Lazy<Task<LibVLC>> SharedVlc = new(() => Task.Run(() =>
-    {
-        Core.Initialize();
-        return new LibVLC("--no-video-title-show", "--no-osd", "--no-spu", "--no-snapshot-preview");
-    }));
-
     private readonly VideoSurface _surface = new();
     private readonly MediaInput? _input; // null when the plain file is played instead
     private readonly Media _media;
     private readonly MediaPlayer _player;
+    private volatile bool _paused;
+    private volatile bool _hasPicture;
 
     public FrameworkElement View => _surface;
     public event Action<string>? Failed;
@@ -40,6 +34,16 @@ internal sealed class VideoRenderer : IWallpaperRenderer
             // "Uniform to fill": crop the video to the monitor's shape, then scale the result to fit exactly.
             CropGeometry = $"{width}:{height}",
         };
+        // A video paused before its first picture would stay black, so an early pause waits until time moves.
+        // Task.Run because VLC forbids calling back into the player from its own event thread.
+        _player.TimeChanged += (_, e) =>
+        {
+            if (_hasPicture || e.Time <= 0)
+                return;
+            _hasPicture = true;
+            if (_paused)
+                Task.Run(() => _player.SetPause(true));
+        };
         _player.EncounteredError += (_, _) => Failed?.Invoke("VLC could not play this file.");
         _player.EndReached += (_, _) => Failed?.Invoke("The video stopped unexpectedly.");
     }
@@ -49,16 +53,9 @@ internal sealed class VideoRenderer : IWallpaperRenderer
     /// <exception cref="InvalidOperationException">The file contains no video VLC can read.</exception>
     public static async Task<VideoRenderer> CreateAsync(string path, int width, int height)
     {
-        var vlc = await SharedVlc.Value;
+        var vlc = await VlcEngine.GetAsync();
 
-        // Look inside the file first. VLC reports no error for a damaged file, it just shows nothing.
-        using (var probe = new Media(vlc, path, FromType.FromPath))
-        {
-            await probe.Parse(MediaParseOptions.ParseLocal, timeout: 10_000);
-            if (!probe.Tracks.Any(track => track.TrackType == TrackType.Video))
-                throw new InvalidOperationException(
-                    $"{Path.GetFileName(path)} doesn't contain a video that can be played. It may be damaged.");
-        }
+        (await VlcEngine.OpenVideoAsync(vlc, path)).Dispose(); // throws if there is nothing to play
 
         try
         {
@@ -83,8 +80,18 @@ internal sealed class VideoRenderer : IWallpaperRenderer
             Failed?.Invoke("VLC refused to start playback.");
     }
 
-    public void Pause() => _player.SetPause(true);
-    public void Resume() => _player.SetPause(false);
+    public void Pause()
+    {
+        _paused = true;
+        if (_hasPicture)
+            _player.SetPause(true);
+    }
+
+    public void Resume()
+    {
+        _paused = false;
+        _player.SetPause(false);
+    }
 
     public async ValueTask DisposeAsync()
     {

@@ -221,6 +221,9 @@ internal sealed class DesktopHost
         return result;
     }
 
+    /// <summary>False while Explorer is (re)starting.</summary>
+    public bool IsDesktopAvailable => NativeMethods.FindWindow("Progman", null) != IntPtr.Zero;
+
     /// <summary>
     /// Makes sure the desktop layer is known and still alive. Explorer may have restarted since last time.
     /// </summary>

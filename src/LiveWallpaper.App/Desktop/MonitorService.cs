@@ -13,9 +13,32 @@ internal sealed record MonitorDescriptor(
     public int ScalePercent => (int)Math.Round(Dpi / 96.0 * 100);
 }
 
-/// <summary>Enumerates monitors. Change notifications arrive in a later step.</summary>
+/// <summary>Knows which monitors are connected, and tells when that changes. Use from the UI thread only.</summary>
 internal sealed class MonitorService
 {
+    private IReadOnlyList<MonitorDescriptor> _last = [];
+
+    /// <summary>Monitors were added, removed or moved, or their resolution or scaling changed.</summary>
+    public event Action? Changed;
+
+    /// <summary>
+    /// Compares the monitors with last time and raises <see cref="Changed"/> if anything is different. Called when
+    /// Windows reports a display change, and also regularly, because it doesn't report every kind of change
+    /// (scaling, for one).
+    /// </summary>
+    public IReadOnlyList<MonitorDescriptor> Refresh()
+    {
+        var current = GetMonitors();
+        bool changed = _last.Count > 0 && !current.SequenceEqual(_last); // records compare by value
+        _last = current;
+        if (changed)
+        {
+            Log.Write("Monitors changed: " + string.Join(", ", current.Select(m => $"{m.DeviceName} {m.Bounds} {m.ScalePercent}%")));
+            Changed?.Invoke();
+        }
+        return current;
+    }
+
     public IReadOnlyList<MonitorDescriptor> GetMonitors()
     {
         var result = new List<MonitorDescriptor>();
