@@ -28,7 +28,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
     private readonly string _host;
     private readonly bool _acceptsProperties;
     private int _viewWidth;
-    private JsonObject? _unsentProperties;
+    private JsonObject? _properties, _unsentProperties;
     private string _outlines = ""; // svg, see ShowOutlines
 
     private readonly Grid _view = new() { Background = Brushes.Black };
@@ -37,6 +37,10 @@ internal sealed class WebRenderer : IWallpaperRenderer
 
     private bool _ready, _disposed;
     private bool _wantPaused, _isPaused, _changingPause;
+
+    private const int MaxCrashesPerMinute = 5;
+    private readonly Queue<DateTime> _graphicsCrashes = new();
+    private bool _graphicsLost;
 
     private readonly TaskCompletionSource _loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -74,8 +78,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
             if (_disposed)
                 return;
             Configure(_web.CoreWebView2);
-            var query = _viewWidth > 0 ? $"?viewWidth={_viewWidth}" : "";
-            _web.CoreWebView2.Navigate($"https://{_host}/{Uri.EscapeDataString(_page)}{query}");
+            OpenPage();
             _ready = true;
             await UpdatePauseAsync();
         }
@@ -90,6 +93,12 @@ internal sealed class WebRenderer : IWallpaperRenderer
             Log.Write($"Web page failed to start: {ex}");
             Failed?.Invoke("The web page could not be started.");
         }
+    }
+
+    private void OpenPage()
+    {
+        var query = _viewWidth > 0 ? $"?viewWidth={_viewWidth}" : "";
+        _web.CoreWebView2.Navigate($"https://{_host}/{Uri.EscapeDataString(_page)}{query}");
     }
 
     private void Configure(CoreWebView2 core)
@@ -123,6 +132,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
         core.NavigationCompleted += (_, e) =>
         {
             _loaded.TrySetResult();
+            _unsentProperties = _properties; // a page that was loaded again has forgotten them
             SendUnsentProperties();
             if (_outlines.Length > 0)
                 _ = SetOutlinesAsync(_outlines);
@@ -132,6 +142,8 @@ internal sealed class WebRenderer : IWallpaperRenderer
         core.ProcessFailed += (_, e) =>
         {
             Log.Write($"Web process problem: {e.ProcessFailedKind}, {e.Reason}");
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited)
+                OnGraphicsCrashed();
             // Helper processes (graphics, network) are restarted by WebView2 itself. These two are not.
             if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited
                 or CoreWebView2ProcessFailedKind.RenderProcessExited)
@@ -139,10 +151,48 @@ internal sealed class WebRenderer : IWallpaperRenderer
         };
     }
 
+    /// <summary>
+    /// WebView2 restarts its graphics process, but everything the page had drawn and kept is gone, which leaves
+    /// most wallpapers black. Loading the page again works for any of them.
+    /// </summary>
+    private async void OnGraphicsCrashed()
+    {
+        var now = DateTime.UtcNow;
+        _graphicsCrashes.Enqueue(now);
+        while (now - _graphicsCrashes.Peek() > TimeSpan.FromMinutes(1))
+            _graphicsCrashes.Dequeue();
+        if (_graphicsCrashes.Count > MaxCrashesPerMinute)
+        {
+            Failed?.Invoke("The graphics keep crashing."); // maybe because of this page, so don't go on forever
+            return;
+        }
+
+        _graphicsLost = true;
+        await Task.Delay(1000); // the new process needs a moment
+        ReopenIfGraphicsLost();
+    }
+
+    /// <summary>A paused page can't load, so it waits for the pause to end.</summary>
+    private void ReopenIfGraphicsLost()
+    {
+        if (!_graphicsLost || _disposed || !_ready || _changingPause || _isPaused)
+            return;
+        _graphicsLost = false;
+        Log.Write("Loading the web page again, because its graphics were lost.");
+        try
+        {
+            OpenPage();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            Log.Write($"Loading it again failed: {ex.Message}"); // the whole browser is gone, which is reported separately
+        }
+    }
+
     /// <summary>Changes the settings of a generated wallpaper while it runs.</summary>
     public void SendProperties(JsonObject properties)
     {
-        _unsentProperties = (JsonObject)properties.DeepClone();
+        _properties = _unsentProperties = (JsonObject)properties.DeepClone();
         SendUnsentProperties();
     }
 
@@ -151,7 +201,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
     {
         if (_unsentProperties is null || !_loaded.Task.IsCompleted || _changingPause || _isPaused || _disposed)
             return;
-        _web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["properties"] = _unsentProperties }.ToJsonString());
+        _web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["properties"] = _unsentProperties.DeepClone() }.ToJsonString());
         _unsentProperties = null;
     }
 
@@ -241,6 +291,7 @@ internal sealed class WebRenderer : IWallpaperRenderer
         finally
         {
             _changingPause = false;
+            ReopenIfGraphicsLost();
             SendUnsentProperties();
         }
     }

@@ -2,8 +2,9 @@ Vibepaper Engine plays live wallpapers behind your desktop icons on Windows, wit
 
 ## New in this version
 
-- **Span all screens:** one wallpaper across all your monitors together. Use the new button in the Library, or choose "All screens" in the Create tab to see where each monitor is while you design.
-- **Wave blocks template:** a sea of 3D blocks rising and falling in waves, with your own colors, light and camera angle.
+- **Fixed wallpapers turning black:** when the graphics part of the web engine crashed, web wallpapers and the ones made in the Create tab could stay black until you applied them again. They now come back by themselves.
+
+New in 0.4.0: one wallpaper across all your monitors with **Span all screens**, and the **Wave blocks** template.
 
 **Updating from an older version:** choose **Exit** in the tray menu first, then extract the new version. Your wallpapers and settings are kept.
 
